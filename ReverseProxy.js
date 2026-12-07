@@ -1,7 +1,7 @@
 import http from "node:http";
 import https from "node:https";
 import fs from "node:fs";
-import path from "node:path"
+import path, { extname } from "node:path"
 import { randomUUID } from "node:crypto";
 
 const privateKeyPath = path.resolve(import.meta.dirname, "server.key");
@@ -34,12 +34,12 @@ proxy.on("request", async (req, res) => {
         const content = fs.createReadStream("./pages/proxy.html");
         res.writeHead(200);
         content.pipe(res);
-    
+
     } else if (method === "GET" && path === "/login") {
         const content = fs.createReadStream("./pages/login.html");
         res.writeHead(200, { "Content-Type": "text/html" });
         content.pipe(res);
-    
+
     } else if (method === "POST" && path === "/login") {
         try {
             const { username, password } = await parseLoginData(req);
@@ -90,8 +90,9 @@ proxy.on("request", async (req, res) => {
 
     } else if (path.startsWith("/content")) {   //INI YANG REDIRECT KE SERVER KONTEN
         try {
-            await restrictUsage(ip);
-
+            if (extname(path) == "") {  //extname bakal cek apakah ada . di string path dan return ekstensi
+                await restrictUsage(ip);
+            }
             const server_path = path.slice("/content".length) || "/";
             let { hostname, port } = new URL("http://" + req.headers.host);
             port = SERVER_PORT;
