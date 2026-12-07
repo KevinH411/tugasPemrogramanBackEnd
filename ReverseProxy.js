@@ -6,14 +6,14 @@ const proxy = new http.Server();
 const SERVER_PORT = 4000
 const PROXY_PORT = 8080
 
-//NOTE: I'm pretty sure udh bisa, tinggal testing.
-
 proxy.on("request", async (req, res) => {
     const method = req.method;
     const path = req.url;
     const ip = req.socket.remoteAddress;
-    if (method === "POST") {
-        //LOGIN KE ADMIN MASUKIN SINI
+    if (method === "GET" && path === "/") {
+        const content = fs.createReadStream("./pages/proxy.html");
+        res.writeHead(200);
+        content.pipe(res);
     } else if (path.startsWith("/content")) {//INI YANG REDIRECT KE SERVER KONTEN
         try {
             await restrictUsage(ip);
