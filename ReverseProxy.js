@@ -3,38 +3,47 @@ import fs from "node:fs";
 
 const maxIn60Second = 20;
 const proxy = new http.Server();
+const SERVER_PORT = 4000
+const PROXY_PORT = 8080
 
-//NOTE: redirect ke server belum selesai
+//NOTE: I'm pretty sure udh bisa, tinggal testing.
 
 proxy.on("request", async (req, res) => {
     const method = req.method;
     const path = req.url;
     const ip = req.socket.remoteAddress;
-    try {
-        await restrictUsage(ip);
+    if (method === "POST") {
+        //LOGIN KE ADMIN MASUKIN SINI
+    } else if (path.startsWith("/content")) {//INI YANG REDIRECT KE SERVER KONTEN
+        try {
+            await restrictUsage(ip);
 
-        let hostname = new URL("http://" + req.headers.host);
-        let port = null;
-        const server = http.request({
-            host: hostname,
-            port: port,
-            method: method,
-            path: path,
-            headers: req.headers,
-        })
-        req.pipe(server)
-        server.on("response", (serverResponse) => {
-            res.writeHead(serverResponse.statusCode, serverResponse.headers);
-            serverResponse.pipe(res);
-        })
-        
-    } catch (error) {
-        console.log(error.message);
-        const content = fs.createReadStream("usageRestricted.html");
-        res.writeHead(429);
-        content.pipe(res);
+            const server_path = path.slice("/content".length) || "/";
+            let { hostname, port } = new URL("http://" + req.headers.host);
+            port = SERVER_PORT;
+            const server = http.request({
+                host: hostname,
+                port: port,
+                method: method,
+                path: server_path,
+                headers: req.headers,
+            })
+            req.pipe(server)
+            server.on("response", (serverResponse) => {
+                res.writeHead(serverResponse.statusCode, serverResponse.headers);
+                serverResponse.pipe(res);
+            })
+
+        } catch (error) {
+            console.log(error.message);
+            const content = fs.createReadStream("./pages/usageRestricted.html");
+            res.writeHead(429);
+            content.pipe(res);
+        }
     }
 })
+
+proxy.listen(PROXY_PORT)
 
 const usageMap = new Map();
 
