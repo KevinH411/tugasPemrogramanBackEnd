@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <style>
+        body {
+        margin: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        background-color: #f7f7f7;
+        }
+
+        .topnav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background-color: #333;
+        color: white;
+        padding: 14px 20px;
+        }
+
+        .topnav form {
+        margin: 0;
+        }
+
+        .logout-btn {
+        background-color: #d9534f;
+        color: white;
+        border: none;
+        padding: 8px 14px;
+        cursor: pointer;
+        }
+
+        .container {
+        max-width: 800px;
+        margin: 24px auto;
+        padding: 20px;
+        background: white;
+        border: 1px solid #ddd;
+        box-sizing: border-box;
+        }
+
+        .toolbar {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+        }
+
+        .toolbar input {
+        flex: 1;
+        padding: 10px;
+        border: 1px solid #ccc;
+        }
+
+        .toolbar button {
+        background-color: #04AA6D;
+        color: white;
+        border: none;
+        padding: 10px 16px;
+        cursor: pointer;
+        }
+
+        .lookup-result {
+        padding: 10px 12px;
+        background: #eef7f2;
+        border-left: 4px solid #04AA6D;
+        margin-bottom: 16px;
+        display: none;
+        }
+
+        table {
+        width: 100%;
+        border-collapse: collapse;
+        }
+
+        th, td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid #ddd;
+        }
+
+        th {
+        background-color: #f0f0f0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="topnav">
+        <span>Admin Dashboard</span>
+        <form action="/logout" method="POST">
+            <button type="submit" class="logout-btn">Logout</button>
+        </form>
+    </div>
+
+    <div class="container">
+        <h2>Page Access Statistics</h2>
+        <p>Total tracked accesses: <strong id="totalCount">0</strong></p>
+
+        <!-- Check access count for one specific page -->
+        <form id="lookupForm" class="toolbar">
+            <input type="text" id="pageInput" placeholder="Check specific page (e.g. / or /about)" required>
+            <button type="submit">Check Page</button>
+            <button type="button" id="refreshBtn">Refresh All</button>
+        </form>
+
+        <div id="lookupResult" class="lookup-result"></div>
+
+        <!-- Full table of all tracked pages -->
+        <table>
+            <thead>
+                <tr>
+                    <th>Page Path</th>
+                    <th>Access Count</th>
+                </tr>
+            </thead>
+            <tbody id="statsBody">
+                <tr>
+                    <td colspan="2">Loading...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+
+</html>
