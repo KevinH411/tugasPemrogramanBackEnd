@@ -1,8 +1,18 @@
 import http from "node:http";
+import https from "node:https";
 import fs from "node:fs";
+import path from "node:path"
+
+const privateKeyPath = path.resolve(import.meta.dirname, "server.key");
+const certificatePath = path.resolve(import.meta.dirname, "server.crt");
+const privateKey = fs.readFileSync(privateKeyPath);
+const certificate = fs.readFileSync(certificatePath);
+const proxy = https.Server({
+    key: privateKey,
+    cert: certificate,
+})
 
 const maxIn60Second = 20;
-const proxy = new http.Server();
 const SERVER_PORT = 4000
 const PROXY_PORT = 8080
 
