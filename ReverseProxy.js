@@ -16,6 +16,8 @@ const maxIn60Second = 20;
 const SERVER_PORT = 4000
 const PROXY_PORT = 8080
 
+//Tinggal belum page admin
+
 proxy.on("request", async (req, res) => {
     const method = req.method;
     const path = req.url;
@@ -24,7 +26,7 @@ proxy.on("request", async (req, res) => {
         const content = fs.createReadStream("./pages/proxy.html");
         res.writeHead(200);
         content.pipe(res);
-    } else if (path.startsWith("/content")) {//INI YANG REDIRECT KE SERVER KONTEN
+    } else if (path.startsWith("/content")) {   //INI YANG REDIRECT KE SERVER KONTEN
         try {
             await restrictUsage(ip);
 
@@ -53,13 +55,16 @@ proxy.on("request", async (req, res) => {
     }
 })
 
-proxy.listen(PROXY_PORT)
+proxy.listen(PROXY_PORT, () => {
+    console.log(`Proxy listening on https://localhost:${PROXY_PORT}`)
+})
 
 const usageMap = new Map();
 
 //setiap 60 detik reset mapnya
 setInterval(() => {
     usageMap.clear();
+    console.log("60 seconds mark")
 }, 60000)
 
 async function restrictUsage(ip) {
@@ -69,7 +74,7 @@ async function restrictUsage(ip) {
     } else if (usage < maxIn60Second) {
         usageMap.set(ip, usage + 1);
     } else {
-        throw new Error("Usage exceeded in 60 seconds")
+        throw new Error("User's usage has exceeded limit in 60 seconds")
     }
     return;
 }
