@@ -2,6 +2,7 @@ import http from "node:http";
 import https from "node:https";
 import fs from "node:fs";
 import path from "node:path"
+import { randomUUID } from "node:crypto";
 
 const privateKeyPath = path.resolve(import.meta.dirname, "server.key");
 const certificatePath = path.resolve(import.meta.dirname, "server.crt");
@@ -12,7 +13,14 @@ const proxy = https.Server({
     cert: certificate,
 })
 
+const ADMIN_CREDENTIALS = {
+    username: process.env.ADMIN_USERNAME,
+    password: process.env.ADMIN_PASSWORD
+};
+
 const maxIn60Second = 20;
+// Session lasts 30 minutes before admin needs to log in again
+const SESSION_DURATION_MS = 30 * 60 * 1000;
 const SERVER_PORT = 4000
 const PROXY_PORT = 8080
 
@@ -26,6 +34,60 @@ proxy.on("request", async (req, res) => {
         const content = fs.createReadStream("./pages/proxy.html");
         res.writeHead(200);
         content.pipe(res);
+    
+    } else if (method === "GET" && path === "/login") {
+        const content = fs.createReadStream("./pages/login.html");
+        res.writeHead(200, { "Content-Type": "text/html" });
+        content.pipe(res);
+    
+    } else if (method === "POST" && path === "/login") {
+        try {
+            const { username, password } = await parseLoginData(req);
+
+            // Check whether the submitted credentials match the admin credentials
+            if (username !== ADMIN_CREDENTIALS.username ||
+                password !== ADMIN_CREDENTIALS.password) {
+
+                res.writeHead(401, { "Content-Type": "text/plain" });
+                res.end("Invalid username or password");
+                return;
+            }
+
+            // Generate a unique ID for the new session
+            const sessionId = crypto.randomUUID();
+
+            // Save the session on the server
+            sessionMap.set(sessionId, {
+                username: username,
+                expiresAt: Date.now() + SESSION_DURATION_MS
+            });
+
+            // Send the session ID to the browser through a cookie
+            res.writeHead(302, {
+                "Set-Cookie": `sessionId=${sessionId}; HttpOnly; Secure; Path=/; SameSite=Lax; Max-Age=1800`,
+                "Location": "/admin"
+            });
+            res.end();
+
+        } catch (error) {
+            res.writeHead(400, { "Content-Type": "text/plain" });
+            res.end("Invalid login request");
+        }
+
+    } else if (method === "GET" && path === "/admin") {
+        const session = getValidSession(req);
+
+        // Redirect visitors who do not have a valid session
+        if (!session) {
+            res.writeHead(302, { "Location": "/login" });
+            res.end();
+            return;
+        }
+
+        const content = fs.createReadStream("./pages/admin.html");
+        res.writeHead(200, { "Content-Type": "text/html" });
+        content.pipe(res);
+
     } else if (path.startsWith("/content")) {   //INI YANG REDIRECT KE SERVER KONTEN
         try {
             await restrictUsage(ip);
@@ -64,6 +126,9 @@ proxy.listen(PROXY_PORT, () => {
 
 const usageMap = new Map();
 
+// Nyimpen sesi user dan waktu expirenya
+const sessionMap = new Map();
+
 //setiap 60 detik reset mapnya
 setInterval(() => {
     usageMap.clear();
@@ -81,3 +146,47 @@ async function restrictUsage(ip) {
     }
     return;
 }
+
+function parseLoginData(req) {
+    return new Promise((resolve, reject) => {
+        let body = "";
+
+        req.on("data", (chunk) => {
+            body += chunk.toString();
+        });
+
+        req.on("end", () => {
+            const formData = new URLSearchParams(body);
+
+            resolve({
+                username: formData.get("username"),
+                password: formData.get("password")
+            });
+        });
+
+        req.on("error", reject);
+    });
+}
+
+function getValidSession(req) {
+    const cookies = req.headers.cookie || "";
+
+    const sessionCookie = cookies
+        .split(";")
+        .find(cookie => cookie.trim().startsWith("sessionId="));
+
+    if (!sessionCookie) {
+        return null;
+    }
+
+    const sessionId = sessionCookie.trim().split("=")[1];
+    const session = sessionMap.get(sessionId);
+
+    if (!session || Date.now() > session.expiresAt) {
+        sessionMap.delete(sessionId);
+        return null;
+    }
+
+    return session;
+}
+

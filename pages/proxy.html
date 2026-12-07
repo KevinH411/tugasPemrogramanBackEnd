@@ -5,17 +5,63 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .topnav {
+            overflow: hidden;
+            background-color: #333;
+            padding: 14px 16px;
+            font-size: 17px;
+        }
+
         h1 {
             text-align: center;
         }
 
-        .container {
-            display: flex;
+        label {
+            padding: 12px 20px;
+            margin: 8px 0;
+        }
+
+        input[type=text], input[type=password] {
+            width: 100%;
+            padding: 12px 20px;
+            margin: 8px 0;
+            display: inline-block;
+            border: 1px solid #ccc;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: #04AA6D;
+            color: white;
+            padding: 14px 20px;
+            margin: 8px 0;
+            border: none;
+            cursor: pointer;
             width: 100%;
         }
 
-        .left,
-        .right {
+        button:hover {
+            opacity: 0.8;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            padding: 16px;
+            gap: 20px;
+            align-items: center;
+            box-sizing: border-box;
+        }
+
+        .top,
+        .bottom,
+        .middle {
             flex: 1;
             display: flex;
             flex-direction: column;
@@ -23,16 +69,91 @@
             align-items: center;
             text-align: center;
         }
+
+        .formContainer {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            gap: 12px;
+            align-items: stretch;
+            box-sizing: border-box;
+        }
+
+        .formGroup {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 4px;
+        }
+
+        .formGroup input {
+            width: 100%;
+            height: 35px;
+            box-sizing: border-box;
+        }
+
+        .top form {
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .middle {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .middle p {
+            margin: 0;
+            white-space: nowrap;
+        }
+
+        .middle::before,
+        .middle::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background-color: #ccc;
+        }
     </style>
 </head>
 
 <body>
+    <div class="topnav">
+        <a style="visibility: hidden;">&nbsp;</a>
+    </div>
     <h1>Login as an admin or continue to site</h1>
     <div class="container">
-        <div class="left">
-            <h1>(bagian login)</h1>
+        <div class="top">
+            <form action="/login" method="post">
+                <div class="formContainer">
+                    <div class="formGroup">
+                        <label for="username"><b>Username</b></label>
+                        <input type="text" id="username" name="username"
+                            placeholder="Enter Username" required>
+                    </div>
+                    <div class="formGroup">
+                        <label for="password"><b>Password</b></label>
+                        <input type="password" id="password" name="password"
+                            placeholder="Enter Password" required>
+                    </div>
+
+                    <button type="submit">Login</button>
+
+                </div>
+
+            </form>
         </div>
-        <div class="right">
+
+        <div class="middle">
+            <p>or</p>
+        </div>
+
+        <div class="bottom">
             <a href="/content/">Continue to site</a>
         </div>
     </div>
