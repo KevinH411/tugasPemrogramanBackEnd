@@ -52,6 +52,9 @@ proxy.on("request", async (req, res) => {
             res.writeHead(429);
             content.pipe(res);
         }
+    } else {
+        res.writeHead(404)
+        res.end("404 page not found");
     }
 })
 
