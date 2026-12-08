@@ -20,15 +20,16 @@ const ADMIN_CREDENTIALS = {
 };
 
 const maxIn60Second = 20;
-// Session lasts 30 minutes before admin needs to log in again
-const SESSION_DURATION_MS = 30 * 60 * 1000;
+const SESSION_DURATION_MS = 30 * 60 * 1000; // Session lasts 30 minutes before admin needs to log in again
 const SERVER_PORT = 4000
 const PROXY_PORT = 8080
 
 proxy.on("request", async (req, res) => {
     const method = req.method;
     const path = req.url;
+    const requestPath = path.split("?")[0];
     const ip = req.socket.remoteAddress;
+
     if (method === "GET" && path === "/") {
         const content = fs.createReadStream("./pages/proxy.html");
         res.writeHead(200);
@@ -78,7 +79,7 @@ proxy.on("request", async (req, res) => {
 
         // Redirect visitors who do not have a valid session
         if (!session) {
-            res.writeHead(302, { "Location": "/login" });
+            res.writeHead(302, { "Location": "/" });
             res.end();
             return;
         }
@@ -87,10 +88,66 @@ proxy.on("request", async (req, res) => {
         res.writeHead(200, { "Content-Type": "text/html" });
         content.pipe(res);
 
-    } else if (path.startsWith("/content")) {   //INI YANG REDIRECT KE SERVER KONTEN
+    } else if (method === "GET" && path === "/api/stats") {
+
+        // Redirect direct browser visits to the admin page
+        const accept = req.headers.accept || "";
+
+        if (accept.includes("text/html")) {
+            res.writeHead(302, { "Location": "/admin" });
+            res.end();
+            return;
+        }
+
+        // Only authenticated administrators can access page statistics
+        const session = getValidSession(req);
+
+        if (!session) {
+            res.writeHead(401, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ error: "Unauthorized" }));
+            return;
+        }
+
+        // Converts stored page statistics into a format to load later in admin page
+        const pages = Array.from(pageAccessMap.entries())
+            .map(([page, count]) => ({ page, count }));
+
+        // Calculate the total number of recorded accesses
+        const totalAccesses = pages.reduce((sum, item) => sum + item.count, 0);
+
+        // Send the statistics to the admin dashboard
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({
+            totalAccesses,
+            pages
+        }));
+
+    } else if (method === "POST" && path === "/logout") {
+
+        const sessionId = getSessionId(req);
+
+        if (sessionId) {
+            sessionMap.delete(sessionId);
+        }
+
+        // Remove the session cookie from the browser
+        res.writeHead(302, {
+            "Set-Cookie": "sessionId=; HttpOnly; Secure; Path=/; SameSite=Lax; Max-Age=0",
+            "Location": "/"
+        });
+        res.end();
+    
+    } else if (requestPath === "/content" || requestPath.startsWith("/content/")) {   //INI YANG REDIRECT KE SERVER KONTEN
         try {
             if (extname(path) == "") {  //extname bakal cek apakah ada . di string path dan return ekstensi
                 await restrictUsage(ip);
+
+                // Get the requested content page without the /content prefix
+                const trackedPage = requestPath.slice("/content".length) || "/";
+
+                if (method === "GET") {
+                    recordPageAccess(trackedPage);
+                }
             }
             const server_path = path.slice("/content".length) || "/";
             let { hostname, port } = new URL("http://" + req.headers.host);
@@ -127,8 +184,9 @@ proxy.listen(PROXY_PORT, () => {
 
 const usageMap = new Map();
 
-// Nyimpen sesi user dan waktu expirenya
 const sessionMap = new Map();
+
+const pageAccessMap = new Map();
 
 //setiap 60 detik reset mapnya
 setInterval(() => {
@@ -169,7 +227,7 @@ function parseLoginData(req) {
     });
 }
 
-function getValidSession(req) {
+function getSessionId(req) {
     const cookies = req.headers.cookie || "";
 
     const sessionCookie = cookies
@@ -180,14 +238,43 @@ function getValidSession(req) {
         return null;
     }
 
-    const sessionId = sessionCookie.trim().split("=")[1];
+    return sessionCookie.trim().slice("sessionId=".length);
+}
+
+function getValidSession(req) {
+
+    const sessionId = getSessionId(req);
+
+    if (!sessionId) {
+        return null;
+    }
+
     const session = sessionMap.get(sessionId);
 
-    if (!session || Date.now() > session.expiresAt) {
+    if (!session || Date.now() >= session.expiresAt) {
         sessionMap.delete(sessionId);
         return null;
     }
 
     return session;
+}
+
+function recordPageAccess(pagePath) {
+
+    // Ignore static files such as CSS, JavaScript and images
+    if (/\.(css|js|png|jpe?g|gif|svg|ico|webp|woff2?|ttf)$/i.test(pagePath)) {
+        return;
+    }
+
+    // Remove trailing slash so /about/ and /about count as the same page
+    const normalizedPath = pagePath.length > 1 && pagePath.endsWith("/")
+        ? pagePath.slice(0, -1)
+        : pagePath;
+
+    // Increase the access count, starting from 1 if this is a new page
+    pageAccessMap.set(
+        normalizedPath,
+        (pageAccessMap.get(normalizedPath) || 0) + 1
+    );
 }
 
