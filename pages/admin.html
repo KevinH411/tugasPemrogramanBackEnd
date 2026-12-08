@@ -42,34 +42,6 @@
         box-sizing: border-box;
         }
 
-        .toolbar {
-        display: flex;
-        gap: 8px;
-        margin-bottom: 16px;
-        }
-
-        .toolbar input {
-        flex: 1;
-        padding: 10px;
-        border: 1px solid #ccc;
-        }
-
-        .toolbar button {
-        background-color: #04AA6D;
-        color: white;
-        border: none;
-        padding: 10px 16px;
-        cursor: pointer;
-        }
-
-        .lookup-result {
-        padding: 10px 12px;
-        background: #eef7f2;
-        border-left: 4px solid #04AA6D;
-        margin-bottom: 16px;
-        display: none;
-        }
-
         table {
         width: 100%;
         border-collapse: collapse;
@@ -99,15 +71,6 @@
         <h2>Page Access Statistics</h2>
         <p>Total tracked accesses: <strong id="totalCount">0</strong></p>
 
-        <!-- Check access count for one specific page -->
-        <form id="lookupForm" class="toolbar">
-            <input type="text" id="pageInput" placeholder="Check specific page (e.g. / or /about)" required>
-            <button type="submit">Check Page</button>
-            <button type="button" id="refreshBtn">Refresh All</button>
-        </form>
-
-        <div id="lookupResult" class="lookup-result"></div>
-
         <!-- Full table of all tracked pages -->
         <table>
             <thead>
@@ -123,6 +86,79 @@
             </tbody>
         </table>
     </div>
+
+    <script>
+        const totalCountEl = document.getElementById("totalCount");
+        const statsBodyEl = document.getElementById("statsBody");
+
+        // Retrieves all page access statistics from the reverse proxy
+        async function loadAllStats() {
+            try {
+                const response = await fetch("/api/stats", {
+                    credentials: "same-origin"
+                });
+
+                // Redirect to login if the session has expired
+                if (response.status === 401) {
+                    window.location.href = "/";
+                    return;
+                }
+
+                const data = await response.json();
+
+                // Display the total number of page accesses
+                totalCountEl.textContent = data.totalAccesses;
+
+                // Clear the previous table before update
+                statsBodyEl.textContent = "";
+
+                // Display a message if no pages have been accessed
+                if (data.pages.length === 0) {
+                    const row = document.createElement("tr");
+                    const cell = document.createElement("td");
+
+                    cell.colSpan = 2;
+                    cell.textContent = "No page accesses recorded yet.";
+
+                    row.appendChild(cell);
+                    statsBodyEl.appendChild(row);
+                    return;
+                }
+
+                // Create a table row for each recorded page
+                for (const item of data.pages) {
+                    const row = document.createElement("tr");
+
+                    const pageCell = document.createElement("td");
+                    pageCell.textContent = item.page;
+
+                    const countCell = document.createElement("td");
+                    countCell.textContent = item.count;
+
+                    row.appendChild(pageCell);
+                    row.appendChild(countCell);
+
+                    statsBodyEl.appendChild(row);
+                }
+
+            } catch (error) { // Error display
+                console.error("Failed to load page statistics:", error);
+
+                statsBodyEl.textContent = "";
+
+                const row = document.createElement("tr");
+                const cell = document.createElement("td");
+
+                cell.colSpan = 2;
+                cell.textContent = "Unable to load page statistics.";
+
+                row.appendChild(cell);
+                statsBodyEl.appendChild(row);
+            }
+        }
+
+        loadAllStats();
+    </script>
 </body>
 
 </html>
