@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path, { extname } from "node:path"
 import { randomUUID } from "node:crypto";
 
+const proxySecret = process.env.PROXY_SECRET;
 const privateKeyPath = path.resolve(import.meta.dirname, "server.key");
 const certificatePath = path.resolve(import.meta.dirname, "server.crt");
 const privateKey = fs.readFileSync(privateKeyPath);
@@ -23,8 +24,6 @@ const maxIn60Second = 20;
 const SESSION_DURATION_MS = 30 * 60 * 1000;
 const SERVER_PORT = 4000
 const PROXY_PORT = 8080
-
-//Tinggal belum page admin
 
 proxy.on("request", async (req, res) => {
     const method = req.method;
@@ -103,6 +102,7 @@ proxy.on("request", async (req, res) => {
                 path: server_path,
                 headers: req.headers,
             })
+            server.setHeader("proxy-secret", proxySecret);
             req.pipe(server)
             server.on("response", (serverResponse) => {
                 res.writeHead(serverResponse.statusCode, serverResponse.headers);
